@@ -1,0 +1,20 @@
+{
+  "name": "code-analyzer-backend",
+  "version": "1.0.0",
+  "description": "Backend server for AI Code Analyzer with online and offline modes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": ["code-analyzer", "ai", "syntax-checker"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

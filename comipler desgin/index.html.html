@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Analyzer - Online & Offline</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .mode-btn {
+            padding: 12px 30px;
+            border: 2px solid white;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 1em;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .mode-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .input-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        select {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        textarea {
+            width: 100%;
+            height: 350px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-online {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-offline {
+            background: #6b7280;
+            color: white;
+        }
+
+        .results {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 80px 20px;
+            color: #999;
+        }
+
+        .placeholder svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.3;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card.errors {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .stat-card.warnings {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .stat-card.optimizations {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            opacity: 0.9;
+        }
+
+        .stat-card .count {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .issue-section {
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .issue-header {
+            padding: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .issue-header.errors {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .issue-header.warnings {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .issue-header.optimizations {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .issue-list {
+            padding: 15px;
+            background: #f9fafb;
+            border-left: 4px solid;
+        }
+
+        .issue-list.errors {
+            border-color: #ef4444;
+        }
+
+        .issue-list.warnings {
+            border-color: #f59e0b;
+        }
+
+        .issue-list.optimizations {
+            border-color: #3b82f6;
+        }
+
+        .issue-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 6px;
+            border-left: 3px solid;
+            font-size: 0.95em;
+        }
+
+        .issue-item.error {
+            border-color: #ef4444;
+        }
+
+        .issue-item.warning {
+            border-color: #f59e0b;
+        }
+
+        .issue-item.info {
+            border-color: #3b82f6;
+        }
+
+        .code-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #666;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .code-display {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            max-height: 400px;
+        }
+
+        .code-display pre {
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            padding: 15px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 10px;
+            border-left: 4px solid #ef4444;
+        }
+
+        .success-message {
+            padding: 15px;
+            background: #d1fae5;
+            color: #065f46;
+            border-radius: 10px;
+            border-left: 4px solid #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 AI Code Analyzer</h1>
+            <p>Advanced code analysis with Online AI & Offline Rule-Based Engine</p>
+        </div>
+
+        <div class="mode-toggle">
+            <button class="mode-btn active" onclick="setMode('offline')" id="offlineBtn">
+                ⚡ Offline Mode (Fast)
+            </button>
+            <button class="mode-btn" onclick="setMode('online')" id="onlineBtn">
+                🤖 AI Mode (Advanced)
+            </button>
+        </div>
+
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="panel">
+                <h2>
+                    Code Input
+                    <span class="status-badge status-offline" id="statusBadge">OFFLINE</span>
+                </h2>
+                <div class="input-controls">
+                    <select id="language">
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="cpp">C++</option>
+                        <option value="csharp">C#</option>
+                        <option value="php">PHP</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                        <option value="ruby">Ruby</option>
+                    </select>
+                </div>
+                <textarea id="codeInput" placeholder="Paste your code here...
+
+Example JavaScript code with issues:
+var name = 'John';
+if (name == 'John') {
+  console.log('Hello ' + name);
+}
+
+function add(a, b) {
+  return a + b
+}"></textarea>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="analyzeCode()" id="analyzeBtn">
+                        <span>🔍</span>
+                        <span>Analyze Code</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearAll()">
+                        <span>🗑️</span>
+                        <span>Clear</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="panel">
+                <h2>Analysis Results</h2>
+                <div id="results">
+                    <div class="placeholder">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <p>Run analysis to see results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fixed/Optimized Code Display -->
+        <div class="panel" id="codePanel" style="display: none;">
+            <h2>Fixed & Optimized Code</h2>
+            <div class="code-tabs">
+                <button class="tab active" onclick="switchCodeTab('fixed')">Fixed Code</button>
+                <button class="tab" onclick="switchCodeTab('optimized')">Optimized Code</button>
+                <button class="tab" onclick="switchCodeTab('original')">Original Code</button>
+            </div>
+            <div class="code-display">
+                <pre id="codeDisplay"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'offline';
+        let currentCodeTab = 'fixed';
+        let analysisResult = null;
+
+        // Mode switching
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('offlineBtn').classList.toggle('active', mode === 'offline');
+            document.getElementById('onlineBtn').classList.toggle('active', mode === 'online');
+            
+            const badge = document.getElementById('statusBadge');
+            if (mode === 'offline') {
+                badge.textContent = 'OFFLINE';
+                badge.className = 'status-badge status-offline';
+            } else {
+                badge.textContent = 'AI ONLINE';
+                badge.className = 'status-badge status-online';
+            }
+        }
+
+        // Offline Rule-Based Analyzer
+        function offlineAnalyze(code, language) {
+            const errors = [];
+            const warnings = [];
+            const optimizations = [];
+            let fixedCode = code;
+            let optimizedCode = code;
+
+            if (language === 'javascript' || language === 'typescript') {
+                // Syntax errors
+                if (/\bvar\b/.test(code)) {
+                    errors.push({
+                        type: 'error',
+                        message: "Using 'var' keyword - should use 'let' or 'const'",
+                        line: findLineNumber(code, 'var')
+                    });
+                    fixedCode = fixedCode.replace(/\bvar\b/g, 'let');
+                }
+
+                if (/[^=!]==[^=]/.test(code)) {
+                    errors.push({
+                        type: 'error',
+                        message: "Using loose equality '==' - should use '==='",
+                        line: findLineNumber(code, '==')
+                    });
+                    fixedCode = fixedCode.replace(/([^=!])==([^=])/g, '$1===$2');
+                }
+
+                // Missing semicolons
+                const lines = code.split('\n');
+                lines.forEach((line, i) => {
+                    if (line.trim() && !line.trim().endsWith(';') && 
+                        !line.trim().endsWith('{') && !line.trim().endsWith('}') &&
+                        !/^(if|for|while|function|class)/.test(line.trim())) {
+                        warnings.push({
+                            type: 'warning',
+                            message: `Missing semicolon at end of statement`,
+                            line: i + 1
+                        });
+                    }
+                });
+
+                // Optimizations
+                if (/console\.log/.test(code)) {
+                    optimizations.push({
+                        type: 'info',
+                        message: 'Remove console.log statements in production',
+                        line: findLineNumber(code, 'console.log')
+                    });
+                }
+
+                if (/function\s*\w*\s*\(/.test(code)) {
+                    optimizations.push({
+                        type: 'info',
+                        message: 'Consider using arrow functions for cleaner syntax',
+                        line: findLineNumber(code, 'function')
+                    });
+                }
+
+                if (/'[^']*'\s*\+\s*/.test(code) || /\+\s*'[^']*'/.test(code)) {
+                    optimizations.push({
+                        type: 'info',
+                        message: 'Use template literals instead of string concatenation',
+                        line: findLineNumber(code, '+')
+                    });
+                }
+
+                // Apply optimizations
+                optimizedCode = fixedCode;
+                if (!/['"]use strict['"]/.test(optimizedCode)) {
+                    optimizedCode = "'use strict';\n\n" + optimizedCode;
+                }
+            }
+
+            if (language === 'python') {
+                if (/print\s+[^(]/.test(code)) {
+                    errors.push({
+                        type: 'error',
+                        message: 'Python 2 print syntax - use print() function',
+                        line: findLineNumber(code, 'print')
+                    });
+                    fixedCode = fixedCode.replace(/print\s+(.+)$/gm, 'print($1)');
+                }
+
+                if (/range\(len\(/.test(code)) {
+                    optimizations.push({
+                        type: 'info',
+                        message: 'Use enumerate() instead of range(len())',
+                        line: findLineNumber(code, 'range(len')
+                    });
+                }
+
+                optimizedCode = fixedCode;
+            }
+
+            return {
+                errors,
+                warnings,
+                optimizations,
+                fixedCode: fixedCode || code,
+                optimizedCode: optimizedCode || fixedCode || code
+            };
+        }
+
+        // Online AI Analyzer (simulated - you'll connect to your backend)
+        async function onlineAnalyze(code, language) {
+            try {
+                const response = await fetch('http://localhost:3000/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ code, language })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Backend server not available. Using offline mode.');
+                }
+
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('AI Analysis failed:', error);
+                alert('AI server not available. Switching to offline mode.');
+                setMode('offline');
+                return offlineAnalyze(code, language);
+            }
+        }
+
+        // Main analyze function
+        async function analyzeCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            const language = document.getElementById('language').value;
+
+            if (!code) {
+                alert('Please enter some code to analyze');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loader"></span> <span>Analyzing...</span>';
+
+            try {
+                let result;
+                if (currentMode === 'offline') {
+                    result = offlineAnalyze(code, language);
+                } else {
+                    result = await onlineAnalyze(code, language);
+                }
+
+                analysisResult = { ...result, originalCode: code };
+                displayResults(result);
+            } catch (error) {
+                document.getElementById('results').innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🔍</span> <span>Analyze Code</span>';
+            }
+        }
+
+        // Display results
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            
+            const totalErrors = result.errors?.length || 0;
+            const totalWarnings = result.warnings?.length || 0;
+            const totalOptimizations = result.optimizations?.length || 0;
+
+            let html = '<div class="results">';
+
+            // Stats
+            html += '<div class="stats-grid">';
+            html += `<div class="stat-card errors">
+                <h3>Errors</h3>
+                <div class="count">${totalErrors}</div>
+            </div>`;
+            html += `<div class="stat-card warnings">
+                <h3>Warnings</h3>
+                <div class="count">${totalWarnings}</div>
+            </div>`;
+            html += `<div class="stat-card optimizations">
+                <h3>Suggestions</h3>
+                <div class="count">${totalOptimizations}</div>
+            </div>`;
+            html += '</div>';
+
+            // Errors
+            if (totalErrors > 0) {
+                html += '<div class="issue-section">';
+                html += '<div class="issue-header errors">🚨 Errors Found</div>';
+                html += '<div class="issue-list errors">';
+                result.errors.forEach(err => {
+                    html += `<div class="issue-item error">
+                        <strong>Line ${err.line}:</strong> ${err.message}
+                    </div>`;
+                });
+                html += '</div></div>';
+            }
+
+            // Warnings
+            if (totalWarnings > 0) {
+                html += '<div class="issue-section">';
+                html += '<div class="issue-header warnings">⚠️ Warnings</div>';
+                html += '<div class="issue-list warnings">';
+                result.warnings.forEach(warn => {
+                    html += `<div class="issue-item warning">
+                        <strong>Line ${warn.line}:</strong> ${warn.message}
+                    </div>`;
+                });
+                html += '</div></div>';
+            }
+
+            // Optimizations
+            if (totalOptimizations > 0) {
+                html += '<div class="issue-section">';
+                html += '<div class="issue-header optimizations">💡 Optimization Suggestions</div>';
+                html += '<div class="issue-list optimizations">';
+                result.optimizations.forEach(opt => {
+                    html += `<div class="issue-item info">
+                        <strong>Line ${opt.line}:</strong> ${opt.message}
+                    </div>`;
+                });
+                html += '</div></div>';
+            }
+
+            if (totalErrors === 0 && totalWarnings === 0 && totalOptimizations === 0) {
+                html += '<div class="success-message">✅ No issues found! Your code looks great!</div>';
+            }
+
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+
+            // Show code panel
+            document.getElementById('codePanel').style.display = 'block';
+            switchCodeTab('fixed');
+        }
+
+        // Code tab switching
+        function switchCodeTab(tab) {
+            currentCodeTab = tab;
+            
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const codeDisplay = document.getElementById('codeDisplay');
+            if (analysisResult) {
+                let code = '';
+                if (tab === 'fixed') code = analysisResult.fixedCode;
+                else if (tab === 'optimized') code = analysisResult.optimizedCode;
+                else code = analysisResult.originalCode;
+                
+                codeDisplay.textContent = code;
+            }
+        }
+
+        // Clear all
+        function clearAll() {
+            document.getElementById('codeInput').value = '';
+            document.getElementById('results').innerHTML = `
+                <div class="placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p>Run analysis to see results</p>
+                </div>
+            `;
+            document.getElementById('codePanel').style.display = 'none';
+            analysisResult = null;
+        }
+
+        // Helper function
+        function findLineNumber(code, searchStr) {
+            const lines = code.split('\n');
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].includes(searchStr)) {
+                    return i + 1;
+                }
+            }
+            return 1;
+        }
+
+        // Keyboard shortcut
+        document.getElementById('codeInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                analyzeCode();
+            }
+        });
+    </script>
+</body>
+</html>
